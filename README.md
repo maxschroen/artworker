@@ -54,6 +54,7 @@ RedBubble</a> or <a href="https://www.amazon.com/s?k=album+cover+posters&crid=1N
   - Tracks of multi-disc albums are ordered by disc and track number
   - Albums with identical names can be told apart in the selection
   - Embedded artwork uses the correct MIME type
+  - Store country list reduced to countries with an iTunes music store
   - Network requests time out instead of hanging, errors exit with a non-zero exit code
   - More search results are shown (non-album results no longer eat into the result limit)
 
