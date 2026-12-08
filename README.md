@@ -1,6 +1,7 @@
 <h1 align="center">🎨 artworker</h1>
 <p align="center">A CLI tool to generate beautiful and compact posters for your favorite albums. Free, open-source and configurable print-it-yourself alternative to commercially available services offered by e.g. <a href="https://www.zeitgeistgalerie.de/collections/album-cover-poster">ZeitGeistGalerie</a>, <a href="https://www.redbubble.com/de/shop/album+cover+posters">
 RedBubble</a> or <a href="https://www.amazon.com/s?k=album+cover+posters&crid=1NML8INJHOXOS&sprefix=album+cover+poster%2Caps%2C182&ref=nb_sb_noss_1">Amazon</a>.</p>
+<p align="center"><sub>For personal, non-commercial use only. Album artwork and metadata belong to their respective rights holders, see <a href="#disclaimer">Disclaimer</a>.</sub></p>
 <div align="center">
     <a href="https://github.com/maxschroen/artworker"><img src="https://img.shields.io/github/stars/maxschroen/artworker" alt="Stars Badge"/></a>
     <a href="https://github.com/maxschroen/artworker/network/members"><img src="https://img.shields.io/github/forks/maxschroen/artworker" alt="Forks Badge"/></a>
@@ -19,11 +20,13 @@ RedBubble</a> or <a href="https://www.amazon.com/s?k=album+cover+posters&crid=1N
 - [Requirements](#requirements)
 - [Installation](#installation)
 - [How To Use](#how-to-use)
+- [How It Works](#how-it-works)
 - [Development](#development)
 - [Project Structure](#project-structure)
 - [Templates](#templates)
 - [Roadmap](#roadmap)
 - [Known Issues & Limitations](#known-issues--limitations)
+- [Disclaimer](#disclaimer)
 
 ## Examples
 <p align="center">
@@ -160,6 +163,24 @@ PNG export (`--png` or the *What next?* menu) uses a headless Chromium-based bro
 
 Some other renderers (e.g. [Inkscape](https://inkscape.org/release/) or librsvg) ignore fonts embedded in the SVG. If you want to use one of those, install [Inter](https://github.com/rsms/inter) (including the *Inter Display* cuts) as a system font first, e.g. `inkscape --export-type="png" YOUR_FILE_NAME.svg`.
 
+## How It Works
+```
+search ─► select album ─► tracks + artwork ─► color palette ─► layout & text fitting ─► SVG ─► (PNG)
+ iTunes Search API           iTunes CDN         k-means          bundled font metrics    self-contained
+```
+
+**Data.** Albums and tracks come from the public [iTunes Search API](https://developer.apple.com/library/archive/documentation/AudioVideo/Conceptual/iTuneSearchAPI/index.html). Results are filtered to real albums, tracks are ordered by disc and track number, and fields that the API sometimes omits (copyright, track length, …) fall back to safe defaults instead of crashing. The artwork thumbnail URL is rewritten to request a 2000 px version, which covers the artwork area of an A4 print at 300 dpi.
+
+**Color palette.** The artwork is downscaled and its pixels are clustered with k-means (scikit-learn) into five colors, sorted from light to dark. K-means was chosen over the more common median cut because it produced visually better palettes for album covers: it finds the dominant color *regions* rather than splitting the color space evenly. A fixed random seed makes the palette deterministic, so the same album always yields the same poster.
+
+**Typography and text fitting.** SVG has no automatic line fitting, so the text has to be measured before it is placed. artworker bundles the Inter Display font and measures every string with Pillow using exactly the font that will later render it. Text that is slightly too wide is compressed horizontally via SVG `textLength` (down to a template-defined limit, so it stays legible); text that would need more compression is shortened with "…" first. The copyright line is fitted into the space that the artist name leaves free, so the two never run into each other.
+
+**Tracklist layout.** Track titles fill the columns of the tracklist area top to bottom. If an album has more tracks than fit at the default size, font size and line spacing shrink proportionally until everything fits or a minimum size is reached; beyond that, the last line becomes "+ N MORE". The whole layout (columns, baselines, sizes, limits) lives in the template JSON, so new designs need no code changes.
+
+**Self-contained output.** The generated SVG embeds the artwork as a data URI and a *subset* of the font (only the glyphs actually used, created with fontTools). The file looks the same on any machine without installing fonts, while staying small. PNG export uses a headless Chromium-based browser because, unlike most SVG converters, browsers support embedded web fonts.
+
+**Testing.** The test suite runs without network access: API responses are mocked, and generated posters are parsed as XML to check escaping, embedded fonts, text fitting and layout. CI runs linting and tests on Python 3.10 – 3.13 across Linux, macOS and Windows.
+
 ## Development
 ```bash
 uv sync                    # install runtime + dev dependencies
@@ -206,3 +227,10 @@ Templates are JSON files in `src/artworker/templates` and are registered in `TEM
 - Very long track titles, album titles and copyright notices are shortened with "…" once compressing them would make them unreadable.
 - Only renderers that support `@font-face` in SVG (e.g. browsers) use the embedded fonts, see [How To Use](#how-to-use).
 
+## Disclaimer
+artworker is a personal, non-commercial hobby project and is not affiliated with or endorsed by Apple or any artist or label.
+
+- Album artwork, titles, track names and other metadata are protected by copyright and belong to their respective rights holders. They are retrieved from the iTunes Search API and remain subject to [Apple's terms](https://www.apple.com/legal/internet-services/itunes/).
+- Posters generated with artworker are intended for **personal use only**, e.g. printing one for your own wall. Do not sell them, distribute them or use them commercially without permission from the rights holders.
+- If you want to support the artists you love, consider buying official merchandise or posters as well.
+- The source code is licensed under the [MIT License](LICENSE); the bundled Inter font under the [SIL Open Font License](src/artworker/fonts/OFL.txt). These licenses cover the software and font only, not any content fetched by it.
