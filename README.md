@@ -40,7 +40,7 @@ RedBubble</a> or <a href="https://www.amazon.com/s?k=album+cover+posters&crid=1N
   - Fixes installation on Python 3.12+, where the previously pinned Pillow / NumPy versions had no prebuilt wheels
   - Minimum supported Python version is now explicitly 3.10
   - Installable as an `artworker` command (`uv tool install`)
-- Restructured into a `src/artworker` package with tests
+- Restructured into a `src/artworker` package with tests and CI
 - Tracklists of any length: font size and line spacing scale down automatically, extremely long tracklists end with a "+ N MORE" line
 - Long track titles are slightly compressed or truncated with "…" instead of overflowing / colliding
 - The copyright line no longer runs underneath the artist name
@@ -140,6 +140,7 @@ uv run pytest              # run the test suite
 uv run ruff check .        # lint
 uv run ruff format .       # format
 ```
+CI runs linting and the test suite on Python 3.10 – 3.13 for every push and pull request.
 
 ## Project Structure
 ```
