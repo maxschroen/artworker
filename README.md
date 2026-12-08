@@ -32,6 +32,11 @@ RedBubble</a> or <a href="https://www.amazon.com/s?k=album+cover+posters&crid=1N
 
 ## Changelog
 
+#### Unreleased
+- Migrated project management to [uv](https://docs.astral.sh/uv/) (`pyproject.toml` + `uv.lock` replace `requirements.txt`)
+  - Fixes installation on Python 3.12+, where the previously pinned Pillow / NumPy versions had no prebuilt wheels
+  - Minimum supported Python version is now explicitly 3.10
+
 #### v0.2
 - Added overflow checking and mitigation
   - Works for all single per-line elements (album title, artist and copyright notice)
@@ -53,12 +58,12 @@ RedBubble</a> or <a href="https://www.amazon.com/s?k=album+cover+posters&crid=1N
 </details>
 
 ## Requirements
-- [Python](https://www.python.org/downloads/) (tested for > 3.9)
-- [Inter Typeface](https://github.com/rsms/inter)
+- [uv](https://docs.astral.sh/uv/getting-started/installation/) – manages Python, the virtual environment and all dependencies
+- [Inter Typeface](https://github.com/rsms/inter) installed as a system font (the static `Inter-Bold` and `Inter-ExtraLight` cuts are required for overflow calculation and for rendering the SVG)
 
+Python itself does not need to be installed separately: uv will download a matching interpreter automatically (Python 3.10 or newer is supported, 3.13 is the pinned default).
 
 ## Installation
-After installing all hard [requirements](#requirements), the simplest way to get the script is to clone the repository and then install the required packages via the ```requirements.txt``` file.
 1. Clone repository
 ```bash
 # Clone using web url
@@ -67,29 +72,30 @@ git clone https://github.com/maxschroen/artworker.git
 gh repo clone maxschroen/artworker
 ```
 
-2. Create virtual environment
+2. Install dependencies
 ```bash
 # Navigate to folder
 cd artworker
-# Install virtualenv
-pip install virtualenv
-# Initiate venv
-python3 -m venv artworker
-# Activate venv
-source artworker/bin/activate
+# Create .venv and install the locked dependencies
+uv sync
 ```
 
-3. Install required packages from ```requirements.txt```
+<details>
+  <summary>Without uv (plain pip)</summary>
+
 ```bash
-# Install requirements
-pip install -r requirements.txt
+python3 -m venv .venv
+source .venv/bin/activate
+pip install inquirerpy numpy pillow requests scikit-learn
 ```
+To reproduce the exact locked versions, export them from the lockfile first via `uv export --no-hashes --no-emit-project > requirements.txt` and run `pip install -r requirements.txt`.
+</details>
 
 ## How To Use
 To run the script, simply navigate to the root of the repository and run:
 ```bash
-# Run script
-python main.py
+# Run script (uv syncs the environment automatically if needed)
+uv run main.py
 ```
 The script will give you prompts to walk you through the process (see below).
 
@@ -99,7 +105,7 @@ Output is generated as a self-contained ```.svg``` file, which will be placed in
 
 To generate a print-friendly file, you can use your favorite SVG rendering engine to open the generated ```.svg``` file and export as ```.png```.
 
-A simple way to do this from the console is (assuming you have [Inkscape](https://inkscape.org/de/release/inkscape-0.40/) installed), would be:
+A simple way to do this from the console is (assuming you have [Inkscape](https://inkscape.org/release/) installed), would be:
 ```bash
 inkscape --export-type="png" YOUR_FILE_NAME.svg
 ```

@@ -164,3 +164,7 @@ cython_debug/
 # Custom for this project
 .DS_Store
 /out
+
+# artworker runtime artifacts
+out/
+.temp/
