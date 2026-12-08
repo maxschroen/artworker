@@ -1,0 +1,60 @@
+{
+    "name": "classic",
+    "version": "2.0",
+    "fonts": {
+        "family": "Inter Display",
+        "fallback": "Inter, sans-serif",
+        "files": {
+            "200": "InterDisplay-ExtraLight.ttf",
+            "700": "InterDisplay-Bold.ttf"
+        }
+    },
+    "svg_placeholders": {
+        "file_wrapper_open": "<svg version=\"1.1\" width=\"2100\" height=\"2970\" xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" viewBox=\"0 0 2100 2970\">",
+        "font_styles": "<defs><style>{font_faces}</style></defs>",
+        "background": "<rect x=\"0\" y=\"0\" width=\"2100\" height=\"2970\" fill=\"white\"/>",
+        "album_artwork": "<image x=\"225\" y=\"225\" width=\"1650\" height=\"1650\" preserveAspectRatio=\"xMidYMid slice\" xlink:href=\"{artwork_data_uri}\"/>",
+        "album_title": "<text x=\"225\" y=\"1980\" font-size=\"72\" font-weight=\"700\" font-family=\"{font_family}\"{fit}>{album_title}</text>",
+        "album_artist": "<text x=\"225\" y=\"2050\" font-size=\"52\" font-weight=\"200\" font-family=\"{font_family}\"{fit}>{album_artist}</text>",
+        "album_copyright": "<text x=\"1875\" y=\"2085\" font-size=\"28\" font-weight=\"700\" text-anchor=\"end\" font-family=\"{font_family}\"{fit}>{album_copyright}</text>",
+        "header_separator": "<rect x=\"225\" y=\"2100\" width=\"1650\" height=\"3\" fill=\"black\"/>",
+        "tracklist_item": "<text x=\"{x}\" y=\"{y}\" text-anchor=\"{text_anchor}\" font-size=\"{font_size}\" font-weight=\"{font_weight}\" font-family=\"{font_family}\"{fit}>{track_title}</text>",
+        "album_release_label": "<text x=\"225\" y=\"2745\" font-size=\"48\" font-weight=\"200\" font-family=\"{font_family}\">RELEASE</text>",
+        "album_release_year": "<text x=\"445\" y=\"2745\" font-size=\"48\" font-weight=\"700\" font-family=\"{font_family}\">{album_release_year}</text>",
+        "album_length_label": "<text x=\"700\" y=\"2745\" font-size=\"48\" font-weight=\"200\" font-family=\"{font_family}\">ALBUM LENGTH</text>",
+        "album_length": "<text x=\"1090\" y=\"2745\" font-size=\"48\" font-weight=\"700\" font-family=\"{font_family}\">{album_length}</text>",
+        "color_blob_item": "<circle cx=\"{x}\" cy=\"{y}\" r=\"45\" fill=\"{color_hex}\"/>",
+        "file_wrapper_close": "</svg>"
+    },
+    "single_line_text": {
+        "max_width": 1650,
+        "max_compression": 0.7,
+        "beside": { "album_copyright": "album_artist" },
+        "beside_gap": 60,
+        "beside_min_width": 400
+    },
+    "tracklist": {
+        "x_start": 225,
+        "x_end": 1875,
+        "column_gap": 80,
+        "columns": [
+            { "x": 225, "text_anchor": "start" },
+            { "x": 1875, "text_anchor": "end" }
+        ],
+        "first_baseline_y": 2190,
+        "last_baseline_y": 2610,
+        "line_height": 60,
+        "font_size": 44,
+        "min_font_size": 22,
+        "font_weight": "200",
+        "max_compression": 0.85,
+        "overflow_label": "+ {count} MORE"
+    },
+    "color_blob_item_coordinates": [
+        { "x": 1410, "y": 2720 },
+        { "x": 1515, "y": 2720 },
+        { "x": 1620, "y": 2720 },
+        { "x": 1725, "y": 2720 },
+        { "x": 1830, "y": 2720 }
+    ]
+}

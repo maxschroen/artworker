@@ -1,0 +1,44 @@
+[project]
+name = "artworker"
+version = "0.3.0"
+description = "A CLI tool to generate beautiful and compact posters for your favorite albums."
+readme = "README.md"
+license = "MIT AND OFL-1.1"
+license-files = ["LICENSE", "src/artworker/fonts/OFL.txt"]
+authors = [{ name = "maxschroen" }]
+requires-python = ">=3.10"
+dependencies = [
+    "fonttools>=4.65.0",
+    "inquirerpy>=0.3.4",
+    "numpy>=1.26",
+    "pillow>=10.1",
+    "requests>=2.32",
+    "rich>=13.7",
+    "scikit-learn>=1.4",
+]
+
+[project.urls]
+Repository = "https://github.com/maxschroen/artworker"
+
+[project.scripts]
+artworker = "artworker.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.9,<0.14"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.15",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

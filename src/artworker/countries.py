@@ -1,14 +1,12 @@
-## -- STD LIB IMPORTS --
-import os
+"""iTunes store front countries offered for selection: display name -> ISO 3166-1 alpha-2 code.
 
-## -- CONSTANTS --
-# ISO 3166-1 alpha-2 country codes for UN 193 countries + 2 observer states
-# @TODO: At some point remove all the countries that do not have an iTunes store front
-ISO_3166_1_ALPHA_2_CC = {
-    "Afghanistan": "af",
-    "Albania": "al",
+Derived from the 193 UN member states + 2 observer states by keeping only the countries for which the
+iTunes Search API returns album results (verified 2026-12-08). Countries without an iTunes music store
+either reject the request (HTTP 400) or return no music results.
+"""
+
+ITUNES_STORE_COUNTRIES = {
     "Algeria": "dz",
-    "Andorra": "ad",
     "Angola": "ao",
     "Antigua and Barbuda": "ag",
     "Argentina": "ar",
@@ -18,7 +16,6 @@ ISO_3166_1_ALPHA_2_CC = {
     "Azerbaijan": "az",
     "Bahamas": "bs",
     "Bahrain": "bh",
-    "Bangladesh": "bd",
     "Barbados": "bb",
     "Belarus": "by",
     "Belgium": "be",
@@ -32,37 +29,27 @@ ISO_3166_1_ALPHA_2_CC = {
     "Brunei Darussalam": "bn",
     "Bulgaria": "bg",
     "Burkina Faso": "bf",
-    "Burundi": "bi",
     "Cabo Verde": "cv",
     "Cambodia": "kh",
     "Cameroon": "cm",
     "Canada": "ca",
-    "Central African Republic": "cf",
     "Chad": "td",
     "Chile": "cl",
-    "China": "cn",
     "Colombia": "co",
-    "Comoros": "km",
     "Congo": "cg",
     "Congo, Democratic Republic of the": "cd",
     "Costa Rica": "cr",
     "Cote d'Ivoire": "ci",
-    "Croatia": "hr",
-    "Cuba": "cu",
     "Cyprus": "cy",
     "Czechia": "cz",
     "Denmark": "dk",
-    "Djibouti": "dj",
     "Dominica": "dm",
     "Dominican Republic": "do",
     "Ecuador": "ec",
     "Egypt": "eg",
     "El Salvador": "sv",
-    "Equatorial Guinea": "gq",
-    "Eritrea": "er",
     "Estonia": "ee",
     "Eswatini": "sz",
-    "Ethiopia": "et",
     "Fiji": "fj",
     "Finland": "fi",
     "France": "fr",
@@ -74,17 +61,12 @@ ISO_3166_1_ALPHA_2_CC = {
     "Greece": "gr",
     "Grenada": "gd",
     "Guatemala": "gt",
-    "Guinea": "gn",
     "Guinea-Bissau": "gw",
     "Guyana": "gy",
-    "Haiti": "ht",
-    "Holy See, (the)": "va",
     "Honduras": "hn",
     "Hungary": "hu",
-    "Iceland": "is",
     "India": "in",
     "Indonesia": "id",
-    "Iran, Islamic Republic of": "ir",
     "Iraq": "iq",
     "Ireland": "ie",
     "Israel": "il",
@@ -94,18 +76,13 @@ ISO_3166_1_ALPHA_2_CC = {
     "Jordan": "jo",
     "Kazakhstan": "kz",
     "Kenya": "ke",
-    "Kiribati": "ki",
-    "Korea, Democratic People's Republic of": "kp",
-    "Korea, Republic of": "kr",
     "Kuwait": "kw",
     "Kyrgyzstan": "kg",
     "Lao People's Democratic Republic": "la",
     "Latvia": "lv",
     "Lebanon": "lb",
-    "Lesotho": "ls",
     "Liberia": "lr",
     "Libya": "ly",
-    "Liechtenstein": "li",
     "Lithuania": "lt",
     "Luxembourg": "lu",
     "Madagascar": "mg",
@@ -114,32 +91,26 @@ ISO_3166_1_ALPHA_2_CC = {
     "Maldives": "mv",
     "Mali": "ml",
     "Malta": "mt",
-    "Marshall Islands": "mh",
     "Mauritania": "mr",
     "Mauritius": "mu",
     "Mexico": "mx",
     "Micronesia, Federated States of": "fm",
     "Moldova, Republic of": "md",
-    "Monaco": "mc",
     "Mongolia": "mn",
     "Montenegro": "me",
     "Morocco": "ma",
     "Mozambique": "mz",
     "Myanmar": "mm",
     "Namibia": "na",
-    "Nauru": "nr",
     "Nepal": "np",
     "Netherlands": "nl",
     "New Zealand": "nz",
     "Nicaragua": "ni",
     "Niger": "ne",
     "Nigeria": "ng",
-    "North Macedonia": "mk",
     "Norway": "no",
     "Oman": "om",
     "Pakistan": "pk",
-    "Palau": "pw",
-    "Palestine, State of": "ps",
     "Panama": "pa",
     "Papua New Guinea": "pg",
     "Paraguay": "py",
@@ -154,8 +125,6 @@ ISO_3166_1_ALPHA_2_CC = {
     "Saint Kitts and Nevis": "kn",
     "Saint Lucia": "lc",
     "Saint Vincent and the Grenadines": "vc",
-    "Samoa": "ws",
-    "San Marino": "sm",
     "Sao Tome and Principe": "st",
     "Saudi Arabia": "sa",
     "Senegal": "sn",
@@ -166,27 +135,20 @@ ISO_3166_1_ALPHA_2_CC = {
     "Slovakia": "sk",
     "Slovenia": "si",
     "Solomon Islands": "sb",
-    "Somalia": "so",
     "South Africa": "za",
-    "South Sudan": "ss",
     "Spain": "es",
     "Sri Lanka": "lk",
-    "Sudan": "sd",
     "Suriname": "sr",
     "Sweden": "se",
     "Switzerland": "ch",
-    "Syrian Arab Republic": "sy",
     "Tajikistan": "tj",
     "Tanzania, United Republic of": "tz",
     "Thailand": "th",
-    "Timor-Leste": "tl",
-    "Togo": "tg",
     "Tonga": "to",
     "Trinidad and Tobago": "tt",
     "Tunisia": "tn",
     "Türkiye": "tr",
     "Turkmenistan": "tm",
-    "Tuvalu": "tv",
     "Uganda": "ug",
     "Ukraine": "ua",
     "United Arab Emirates": "ae",
@@ -199,56 +161,24 @@ ISO_3166_1_ALPHA_2_CC = {
     "Viet Nam": "vn",
     "Yemen": "ye",
     "Zambia": "zm",
-    "Zimbabwe": "zw"
+    "Zimbabwe": "zw",
 }
 
-# Weighted RGB to Luminance conversion weights
-LUMINANCE_WEIGHTS = [0.2126, 0.7152, 0.0722]
+COUNTRY_NAMES = {code: name for name, code in ITUNES_STORE_COUNTRIES.items()}
 
-# iTunes API base URLs
-SEARCH_API_BASE_URL = "https://itunes.apple.com/search"
-LOOKUP_API_BASE_URL = 'https://itunes.apple.com/lookup'
 
-# API album entity return limit
-ALBUM_RESULT_LIMIT = 5
+def resolve_country(value: str) -> str | None:
+    """
+    Resolves a country code ("de") or (partial, case-insensitive) country name ("germany") to a store code.
 
-# Temporary artwork file path
-TEMP_ARTWORK_DIR_PATH = os.path.join(".", ".temp") 
-TEMP_ARTWORK_FILE_NAME = "artwork.jpg"
-
-# Template option file paths
-TEMPLATE_OPTIONS = {
-    "Classic": os.path.join(".", "templates", "classic", "classic.json")
-}
-
-# Output folder directory path
-OUTPUT_FOLDER = os.path.join(".", "out")
-
-# Terminal color formatting ANSI escape codes
-# Reference: https://en.wikipedia.org/wiki/ANSI_escape_code
-ANSI_FORMATS = {
-    "FONT_BLACK": "\033[0;30m",
-    "FONT_RED": "\033[0;31m",
-    "FONT_GREEN": "\033[0;32m",
-    "FONT_BROWN": "\033[0;33m",
-    "FONT_BLUE": "\033[0;34m",
-    "FONT_PURPLE": "\033[0;35m",
-    "FONT_CYAN": "\033[0;36m",
-    "FONT_LIGHT_GRAY": "\033[0;37m",
-    "FONT_DARK_GRAY": "\033[1;30m",
-    "FONT_LIGHT_RED": "\033[1;31m",
-    "FONT_LIGHT_GREEN": "\033[1;32m",
-    "FONT_YELLOW": "\033[1;33m",
-    "FONT_LIGHT_BLUE": "\033[1;34m",
-    "FONT_LIGHT_PURPLE": "\033[1;35m",
-    "FONT_LIGHT_CYAN": "\033[1;36m",
-    "FONT_LIGHT_WHITE": "\033[1;37m",
-    "FONT_BOLD": "\033[1m",
-    "FONT_FAINT": "\033[2m",
-    "FONT_ITALIC": "\033[3m",
-    "FONT_UNDERLINE": "\033[4m",
-    "FONT_BLINK": "\033[5m",
-    "FONT_NEGATIVE": "\033[7m",
-    "FONT_CROSSED": "\033[9m",
-    "END": "\033[0m"
-}
+    Returns:
+    code (str | None): ISO 3166-1 alpha-2 code, or None if the value matches no (or more than one) store country.
+    """
+    value = value.strip().lower()
+    if value in COUNTRY_NAMES:
+        return value
+    exact = [code for name, code in ITUNES_STORE_COUNTRIES.items() if name.lower() == value]
+    if exact:
+        return exact[0]
+    partial = [code for name, code in ITUNES_STORE_COUNTRIES.items() if value and value in name.lower()]
+    return partial[0] if len(partial) == 1 else None
