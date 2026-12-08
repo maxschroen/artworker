@@ -62,6 +62,15 @@ def _element_attribute(element: str, attribute: str) -> str:
     return match.group(1)
 
 
+def document_size(template: dict) -> tuple[int, int]:
+    """Returns the (width, height) of the template's SVG document in pixels."""
+    try:
+        wrapper = template["svg_placeholders"]["file_wrapper_open"]
+        return round(float(_element_attribute(wrapper, "width"))), round(float(_element_attribute(wrapper, "height")))
+    except (KeyError, ValueError) as e:
+        raise TemplateError(f"Could not determine document size: {e}") from e
+
+
 def fit_text(text: str, font_file: str, font_size: float, max_width: float, max_compression: float) -> tuple[str, str]:
     """
     Fits a single line of text into max_width.

@@ -10,7 +10,7 @@ RedBubble</a> or <a href="https://www.amazon.com/s?k=album+cover+posters&crid=1N
     <a href="https://github.com/maxschroen/artworker/blob/main/LICENSE"><img src="https://img.shields.io/github/license/maxschroen/artworker?color=2b9348" alt="License Badge"/></a>
 </div>
 <h4 align="center">Attributions</h4>
-<p align="center"><a href="https://github.com/kazhala/InquirerPy">InquirerPy</a> - <a href="https://github.com/rsms/inter">Inter</a> - <a href="https://developer.apple.com/library/archive/documentation/AudioVideo/Conceptual/iTuneSearchAPI/index.html#//apple_ref/doc/uid/TP40017632-CH3-SW1">iTunes Search API</a> - <a href="https://github.com/scikit-learn/scikit-learn">scikit-learn</a> - <a href="https://github.com/python-pillow/Pillow">Pillow</a> - <a href="https://github.com/psf/requests">requests</a> - <a href="https://github.com/numpy/numpy">NumPy</a> - <a href="https://github.com/fonttools/fonttools">fontTools</a></p>
+<p align="center"><a href="https://github.com/kazhala/InquirerPy">InquirerPy</a> - <a href="https://github.com/rsms/inter">Inter</a> - <a href="https://developer.apple.com/library/archive/documentation/AudioVideo/Conceptual/iTuneSearchAPI/index.html#//apple_ref/doc/uid/TP40017632-CH3-SW1">iTunes Search API</a> - <a href="https://github.com/scikit-learn/scikit-learn">scikit-learn</a> - <a href="https://github.com/python-pillow/Pillow">Pillow</a> - <a href="https://github.com/psf/requests">requests</a> - <a href="https://github.com/numpy/numpy">NumPy</a> - <a href="https://github.com/fonttools/fonttools">fontTools</a> - <a href="https://github.com/Textualize/rich">Rich</a></p>
 
 
 ## Contents
@@ -41,6 +41,15 @@ RedBubble</a> or <a href="https://www.amazon.com/s?k=album+cover+posters&crid=1N
   - Minimum supported Python version is now explicitly 3.10
   - Installable as an `artworker` command (`uv tool install`)
 - Restructured into a `src/artworker` package with tests and CI
+- Snazzier terminal UI
+  - Gradient banner, spinners and colored status lines
+  - Album summary card with an in-terminal artwork preview, color palette and tracklist
+  - Album selection shows year, track count, genre and explicit flag in aligned columns
+  - *What next?* menu: open the poster, export as PNG, create another poster
+  - Clickable output paths (in terminals supporting hyperlinks)
+- Command line options for one-shot / scripted use (`artworker "query" --country de --first --png --open`)
+- Built-in PNG export (`--png`, `--scale`) via a headless Chromium-based browser
+- The last used store country is remembered
 - Tracklists of any length: font size and line spacing scale down automatically, extremely long tracklists end with a "+ N MORE" line
 - Long track titles are slightly compressed or truncated with "…" instead of overflowing / colliding
 - The copyright line no longer runs underneath the artist name
@@ -115,23 +124,41 @@ artworker
 </details>
 
 ## How To Use
+### Interactive mode
 From a clone of the repository, run:
 ```bash
 # uv syncs the environment automatically if needed
 uv run artworker
 ```
-(or just `artworker` if installed via `uv tool install`). The script will give you prompts to walk you through the process (see below).
+(or just `artworker` if installed via `uv tool install`). The prompts walk you through search, store country and album selection. Before rendering, a summary card shows the artwork, metadata, extracted color palette and tracklist right in your terminal:
 
-<img src="https://github.com/maxschroen/artworker/blob/main/.docs/demo.gif?raw=true" width="600" />
+<img src="https://github.com/maxschroen/artworker/blob/main/.docs/tui.png?raw=true" width="700" />
 
-Output is generated as a self-contained ```.svg``` file (artwork and fonts embedded), which will be placed in the ```out``` directory of the folder you run the command from.
+After the poster has been generated, a *What next?* menu lets you open the poster, export it as PNG or create another poster. The store country you used last is remembered for the next run.
 
-To generate a print-friendly file, open the generated ```.svg``` file in an SVG renderer and export it as ```.png```. The most reliable way is a Chromium-based browser, which supports the embedded fonts. From the console (Chrome on macOS shown):
+### One-shot mode
+Pass a search query to skip the prompts, e.g. for scripting:
 ```bash
-"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless --hide-scrollbars \
-  --window-size=2100,2970 --screenshot=poster.png "file://$PWD/out/YOUR_FILE_NAME.svg"
+uv run artworker "lorde melodrama" --country de --first --png --open
 ```
-Some renderers (e.g. [Inkscape](https://inkscape.org/release/) or librsvg) ignore fonts embedded in the SVG. If you use one of those, install [Inter](https://github.com/rsms/inter) (including the *Inter Display* cuts) as a system font first, e.g. `inkscape --export-type="png" YOUR_FILE_NAME.svg`.
+| Option | Description |
+| --- | --- |
+| `QUERY` | Artist and/or album to search for |
+| `-c, --country` | Store country code or name, e.g. `de` or `germany` (default: last used, initially `us`) |
+| `-f, --first` | Use the first search result without asking (implied when not running in a terminal) |
+| `-t, --template` | Poster template (default: `Classic`) |
+| `-o, --output` | Output directory (default: `out`) |
+| `--png` | Also export a PNG |
+| `--scale` | PNG resolution multiplier, e.g. `2` for 4200×5940 px (default: `1`, i.e. 2100×2970 px) |
+| `--open` | Open the result when done |
+| `--no-preview` | Do not show the album summary card |
+
+### Output
+Output is generated as a self-contained ```.svg``` file (artwork and fonts embedded), placed in the ```out``` directory of the folder you run the command from (or the directory given via `--output`).
+
+PNG export (`--png` or the *What next?* menu) uses a headless Chromium-based browser, since browsers render the embedded fonts reliably. Google Chrome, Chromium, Microsoft Edge and Brave are detected automatically; set `ARTWORKER_BROWSER` to the executable of another one if needed.
+
+Some other renderers (e.g. [Inkscape](https://inkscape.org/release/) or librsvg) ignore fonts embedded in the SVG. If you want to use one of those, install [Inter](https://github.com/rsms/inter) (including the *Inter Display* cuts) as a system font first, e.g. `inkscape --export-type="png" YOUR_FILE_NAME.svg`.
 
 ## Development
 ```bash
@@ -145,7 +172,11 @@ CI runs linting and the test suite on Python 3.10 – 3.13 for every push and pu
 ## Project Structure
 ```
 src/artworker/
-├── cli.py          # interactive prompts, spinner and main workflow (entry point: artworker)
+├── cli.py          # argument parsing, poster workflow, interactive session (entry point: artworker)
+├── tui.py          # terminal output: banner, spinners, artwork / palette preview, panels
+├── prompts.py      # interactive prompts
+├── export.py       # opening files, PNG export via headless browser
+├── settings.py     # remembered settings (last store country)
 ├── itunes.py       # iTunes Search API client
 ├── artwork.py      # artwork decoding, embedding and color palette extraction
 ├── render.py       # template loading, text fitting, tracklist layout, SVG generation

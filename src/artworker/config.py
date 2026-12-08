@@ -33,11 +33,3 @@ PALETTE_SAMPLE_SIZE_PX = 256
 PALETTE_RANDOM_STATE = 0
 # Weighted RGB to relative luminance conversion weights (ITU-R BT.709)
 LUMINANCE_WEIGHTS = (0.2126, 0.7152, 0.0722)
-
-# Terminal color formatting ANSI escape codes
-ANSI = {
-    "RED": "\033[0;31m",
-    "GREEN": "\033[0;32m",
-    "LIGHT_GREEN": "\033[1;32m",
-    "END": "\033[0m",
-}

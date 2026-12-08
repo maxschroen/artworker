@@ -1,202 +1,227 @@
-"""Interactive command line interface."""
+"""Command line interface: argument parsing, the poster workflow and the interactive session loop."""
 
+import argparse
 import sys
-import threading
-from collections.abc import Generator
-from contextlib import contextmanager
+from dataclasses import dataclass
 from pathlib import Path
 
-from InquirerPy import prompt
+from rich.text import Text
 
-from artworker import artwork, config, itunes, render
-from artworker.countries import ITUNES_STORE_COUNTRIES
+from artworker import __version__, artwork, config, export, itunes, prompts, render, settings, tui
+from artworker.countries import COUNTRY_NAMES, resolve_country
 from artworker.fonts import FontError
 from artworker.utils import slug
 
-ERRORS = (itunes.ItunesError, artwork.ArtworkError, render.TemplateError, FontError, OSError)
+ERRORS = (
+    itunes.ItunesError,
+    artwork.ArtworkError,
+    render.TemplateError,
+    FontError,
+    export.ExportError,
+    OSError,
+)
 
 
 class UserAbort(Exception):
     """Raised when the workflow cannot continue for a reason that is not a program error."""
 
 
-def success(message: str) -> str:
-    return f"{config.ANSI['GREEN']}✔{config.ANSI['END']} {message}"
+@dataclass
+class Poster:
+    svg_path: Path
+    document_size: tuple[int, int]
+    png_path: Path | None = None
 
 
-def failure(message: str) -> str:
-    return f"{config.ANSI['RED']}✗{config.ANSI['END']} {message}"
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        prog="artworker",
+        description="Generate printable album posters from the iTunes store. "
+        "Run without arguments for the interactive mode.",
+    )
+    parser.add_argument("query", nargs="?", help="artist and/or album to search for (skips the search prompt)")
+    parser.add_argument("-c", "--country", help="store country code or name, e.g. 'de' or 'germany'")
+    parser.add_argument(
+        "-f",
+        "--first",
+        action="store_true",
+        help="use the first search result without asking (implied without a terminal)",
+    )
+    parser.add_argument("-t", "--template", choices=list(config.TEMPLATE_OPTIONS), help="poster template")
+    parser.add_argument("-o", "--output", type=Path, default=config.OUTPUT_DIR, help="output directory (default: out)")
+    parser.add_argument("--png", action="store_true", help="also export a PNG (needs Chrome, Chromium, Edge or Brave)")
+    parser.add_argument(
+        "--scale", type=float, default=1.0, help="PNG resolution multiplier, e.g. 2 for 4200x5940 px (default: 1)"
+    )
+    parser.add_argument("--open", action="store_true", help="open the result when done")
+    parser.add_argument("--no-preview", action="store_true", help="do not show the album summary card")
+    parser.add_argument("-V", "--version", action="version", version=f"%(prog)s {__version__}")
+    args = parser.parse_args(argv)
+    if args.country is not None:
+        code = resolve_country(args.country)
+        if code is None:
+            parser.error(f"unknown or ambiguous store country: {args.country!r}")
+        args.country = code
+    if args.scale <= 0:
+        parser.error("--scale must be positive")
+    return args
 
 
-def print_title() -> None:
-    """Prints the title of the script."""
-    print("  __          _                      _              ____   ")
-    print(" / /__ _ _ __| |___      _____  _ __| | _____ _ __ / /\\ \\  ")
-    print("/ // _` | '__| __\\ \\ /\\ / / _ \\| '__| |/ / _ \\ '__/ /  \\ \\ ")
-    print("\\ \\ (_| | |  | |_ \\ V  V / (_) | |  |   <  __/ | / /   / / ")
-    print(" \\_\\__,_|_|   \\__| \\_/\\_/ \\___/|_|  |_|\\_\\___|_|/_/   /_/  by maxschroen")
-    print("")
+def remembered_country() -> str:
+    code = settings.load().get("country", config.DEFAULT_COUNTRY_CODE)
+    return code if code in COUNTRY_NAMES else config.DEFAULT_COUNTRY_CODE
 
 
-@contextmanager
-def spinner(loading_text: str, success_text: str, failure_text: str) -> Generator[None, None, None]:
+def create_poster(args: argparse.Namespace, query: str, country_code: str) -> Poster:
     """
-    Shows a loading spinner while the wrapped block runs, then a success or failure line.
-
-    Usage:
-    with spinner("Fetching", "Fetched", "Failed to fetch"):
-        do_work()
-    """
-    stop = threading.Event()
-
-    def animate() -> None:
-        frames = "|/-\\"
-        idx = 0
-        while not stop.is_set():
-            print(f"  {loading_text}... {frames[idx % len(frames)]}", end="\r", flush=True)
-            idx += 1
-            stop.wait(0.1)
-
-    thread = threading.Thread(target=animate, daemon=True)
-    thread.start()
-    finished_successfully = False
-    try:
-        yield
-        finished_successfully = True
-    finally:
-        stop.set()
-        thread.join()
-        # Clear the spinner line before printing the result
-        print("\033[2K", end="\r")
-        print(success(success_text) if finished_successfully else failure(failure_text))
-
-
-def ask(question: dict):
-    """Asks a single InquirerPy question and returns the answer."""
-    question = {"name": "answer", "mandatory": True, "amark": "✔", **question}
-    return prompt([question])["answer"]
-
-
-def get_user_search() -> str:
-    return ask(
-        {
-            "type": "input",
-            "message": "Search for an artist and/or album:",
-            "validate": lambda text: len(text.strip()) > 0,
-            "invalid_message": "Please enter a search term.",
-        }
-    )
-
-
-def get_country_code() -> str:
-    use_default = ask(
-        {
-            "type": "confirm",
-            "message": f"Use default store country ({config.DEFAULT_COUNTRY_CODE.upper()})?",
-            "default": True,
-        }
-    )
-    if use_default:
-        return config.DEFAULT_COUNTRY_CODE
-    return ask(
-        {
-            "type": "fuzzy",
-            "message": "Select a store country:",
-            "choices": [{"name": name, "value": code} for name, code in ITUNES_STORE_COUNTRIES.items()],
-        }
-    )
-
-
-def select_album(albums: list[itunes.Album]) -> itunes.Album:
-    # Values are indices, so albums with identical labels remain distinguishable
-    idx = ask(
-        {
-            "type": "list",
-            "message": "Select an album:",
-            "choices": [{"name": album.label, "value": idx} for idx, album in enumerate(albums)],
-        }
-    )
-    return albums[idx]
-
-
-def select_template_path() -> Path:
-    if len(config.TEMPLATE_OPTIONS) == 1:
-        return next(iter(config.TEMPLATE_OPTIONS.values()))
-    return ask(
-        {
-            "type": "list",
-            "message": "Select a template:",
-            "choices": [{"name": name, "value": path} for name, path in config.TEMPLATE_OPTIONS.items()],
-        }
-    )
-
-
-def run() -> Path:
-    """
-    Runs the interactive workflow.
+    Searches, lets the user pick an album (unless --first), shows the summary card and writes the SVG.
 
     Returns:
-    out_file_path (Path): Path of the generated SVG file.
+    poster (Poster): Paths and size of the generated poster.
     """
-    print_title()
-    search = get_user_search()
-    country_code = get_country_code()
-
-    with spinner(
-        "Fetching albums from iTunes store",
-        "Fetched albums from iTunes store",
-        "Failed to fetch albums from iTunes store",
+    with tui.status(
+        f"Searching {COUNTRY_NAMES.get(country_code, country_code.upper())} store for “{query}”",
+        "Fetched albums",
+        "Failed to fetch albums",
     ):
-        albums = itunes.search_albums(search, country_code)
+        albums = itunes.search_albums(query, country_code)
     if not albums:
         raise UserAbort("No albums found matching search criteria. Try a different search term or store country.")
 
-    album = select_album(albums)
+    album = albums[0] if args.first else prompts.album(albums)
+    if args.first:
+        tui.info(Text.assemble("Using first result: ", (album.label, "bold")))
 
-    with spinner(
-        "Fetching tracks from iTunes store",
-        "Fetched tracks from iTunes store",
-        "Failed to fetch tracks from iTunes store",
-    ):
+    with tui.status("Fetching tracks and artwork", "Fetched tracks and artwork", "Failed to fetch album details"):
         tracks = itunes.get_album_tracks(album.id, country_code)
-    if not tracks:
-        raise UserAbort(
-            "No tracks found for the selected album. The tracks are likely not available in the selected "
-            "store country, please retry with a different selection."
-        )
-
-    with spinner("Fetching album artwork", "Fetched album artwork", "Failed to fetch album artwork"):
+        if not tracks:
+            raise UserAbort(
+                "No tracks found for the selected album. The tracks are likely not available in the selected "
+                "store country, please retry with a different selection."
+            )
         artwork_bytes = itunes.download_artwork(album.artwork_url)
         image = artwork.load_image(artwork_bytes)
+        colors = artwork.extract_palette(image)
 
-    template = render.load_template(select_template_path())
-
-    with spinner("Generating poster", "Generated poster", "Failed to generate poster"):
-        poster = render.PosterData(
-            album=album,
-            tracks=tracks,
-            artwork_data_uri=artwork.to_data_uri(artwork_bytes, image),
-            colors=artwork.extract_palette(image),
+    if not args.no_preview:
+        tui.console.print(
+            tui.album_summary(album, tracks, image, colors, COUNTRY_NAMES.get(country_code, country_code.upper()))
         )
-        svg = render.render_svg(template, poster)
-        config.OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-        out_file_path = config.OUTPUT_DIR / f"{slug(f'{album.artist} - {album.name}') or album.id}.svg"
-        out_file_path.write_text(svg, encoding="utf-8")
-    return out_file_path
+
+    template_path = config.TEMPLATE_OPTIONS[args.template] if args.template else prompts.template()
+    template = render.load_template(template_path)
+
+    with tui.status("Rendering poster", "Rendered poster", "Failed to render poster"):
+        svg = render.render_svg(
+            template,
+            render.PosterData(
+                album=album,
+                tracks=tracks,
+                artwork_data_uri=artwork.to_data_uri(artwork_bytes, image),
+                colors=colors,
+            ),
+        )
+        args.output.mkdir(parents=True, exist_ok=True)
+        svg_path = args.output / f"{slug(f'{album.artist} - {album.name}') or album.id}.svg"
+        svg_path.write_text(svg, encoding="utf-8")
+    settings.save(country=country_code)
+    return Poster(svg_path=svg_path, document_size=render.document_size(template))
 
 
-def main() -> int:
-    """Entry point for the `artworker` command. Returns the process exit code."""
+def export_png(poster: Poster, scale: float) -> None:
+    width, height = poster.document_size
+    with tui.status(
+        f"Exporting PNG ({round(width * scale)}×{round(height * scale)} px)", "Exported PNG", "PNG export failed"
+    ):
+        poster.png_path = export.export_png(poster.svg_path, poster.document_size, scale)
+
+
+def finish(poster: Poster, args: argparse.Namespace) -> None:
+    """Applies --png / --open and prints the result panel."""
+    if args.png:
+        export_png(poster, args.scale)
+    tui.console.print(tui.result_panel(poster.svg_path, poster.png_path))
+    if args.open:
+        export.open_file(poster.png_path or poster.svg_path)
+
+
+def next_steps(poster: Poster, args: argparse.Namespace) -> bool:
+    """
+    Runs the 'What next?' menu until the user creates another poster or quits.
+
+    Returns:
+    another (bool): True if the user wants to create another poster.
+    """
+    png_available = export.find_browser() is not None
+    while True:
+        action = prompts.next_action(png_available, poster.png_path is not None)
+        if action is prompts.NextAction.OPEN_SVG:
+            export.open_file(poster.svg_path)
+        elif action is prompts.NextAction.OPEN_PNG and poster.png_path:
+            export.open_file(poster.png_path)
+        elif action is prompts.NextAction.EXPORT_PNG:
+            try:
+                export_png(poster, args.scale)
+                tui.success(Text.assemble("Saved ", tui.file_link(poster.png_path)))
+            except export.ExportError as e:
+                tui.failure(str(e))
+                png_available = False
+        elif action is prompts.NextAction.ANOTHER:
+            tui.console.print()
+            return True
+        else:
+            return False
+
+
+def run_once(args: argparse.Namespace) -> int:
+    """Non-interactive-ish mode: query given on the command line, one poster, no menus."""
+    country_code = args.country or remembered_country()
+    # Without a terminal there is nobody to answer the album prompt
+    args.first = args.first or not sys.stdin.isatty()
     try:
-        out_file_path = run()
-    except KeyboardInterrupt:
-        print("\n  Aborted.")
-        return 130
+        poster = create_poster(args, args.query, country_code)
+        finish(poster, args)
     except (UserAbort, *ERRORS) as e:
-        print(failure(str(e)))
+        tui.failure(str(e))
         return 1
-    print(success(f"Generated SVG file {config.ANSI['LIGHT_GREEN']}{out_file_path}{config.ANSI['END']}"))
     return 0
+
+
+def run_interactive(args: argparse.Namespace) -> int:
+    """Interactive session: prompts for everything and loops until the user quits."""
+    tui.print_banner()
+    exit_code = 0
+    while True:
+        query = prompts.search_term()
+        country_code = args.country or prompts.country(remembered_country())
+        try:
+            poster = create_poster(args, query, country_code)
+            finish(poster, args)
+            exit_code = 0
+        except (UserAbort, *ERRORS) as e:
+            tui.failure(str(e))
+            exit_code = 1
+            if prompts.retry():
+                tui.console.print()
+                continue
+            return exit_code
+        if not next_steps(poster, args):
+            return exit_code
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Entry point for the `artworker` command. Returns the process exit code."""
+    args = parse_args(argv)
+    try:
+        if args.query:
+            return run_once(args)
+        if not sys.stdin.isatty():
+            tui.failure("No search query given. Pass one as argument when not running in an interactive terminal.")
+            return 2
+        return run_interactive(args)
+    except KeyboardInterrupt:
+        tui.console.print("\n[dim]Aborted.[/dim]")
+        return 130
 
 
 if __name__ == "__main__":

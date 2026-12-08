@@ -163,3 +163,22 @@ ITUNES_STORE_COUNTRIES = {
     "Zambia": "zm",
     "Zimbabwe": "zw",
 }
+
+COUNTRY_NAMES = {code: name for name, code in ITUNES_STORE_COUNTRIES.items()}
+
+
+def resolve_country(value: str) -> str | None:
+    """
+    Resolves a country code ("de") or (partial, case-insensitive) country name ("germany") to a store code.
+
+    Returns:
+    code (str | None): ISO 3166-1 alpha-2 code, or None if the value matches no (or more than one) store country.
+    """
+    value = value.strip().lower()
+    if value in COUNTRY_NAMES:
+        return value
+    exact = [code for name, code in ITUNES_STORE_COUNTRIES.items() if name.lower() == value]
+    if exact:
+        return exact[0]
+    partial = [code for name, code in ITUNES_STORE_COUNTRIES.items() if value and value in name.lower()]
+    return partial[0] if len(partial) == 1 else None
