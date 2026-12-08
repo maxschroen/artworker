@@ -1,10 +1,6 @@
-## -- STD LIB IMPORTS --
-import os
+"""iTunes store front countries offered for selection: display name -> ISO 3166-1 alpha-2 code."""
 
-## -- CONSTANTS --
-# ISO 3166-1 alpha-2 country codes for UN 193 countries + 2 observer states
-# @TODO: At some point remove all the countries that do not have an iTunes store front
-ISO_3166_1_ALPHA_2_CC = {
+ITUNES_STORE_COUNTRIES = {
     "Afghanistan": "af",
     "Albania": "al",
     "Algeria": "dz",
@@ -199,56 +195,5 @@ ISO_3166_1_ALPHA_2_CC = {
     "Viet Nam": "vn",
     "Yemen": "ye",
     "Zambia": "zm",
-    "Zimbabwe": "zw"
-}
-
-# Weighted RGB to Luminance conversion weights
-LUMINANCE_WEIGHTS = [0.2126, 0.7152, 0.0722]
-
-# iTunes API base URLs
-SEARCH_API_BASE_URL = "https://itunes.apple.com/search"
-LOOKUP_API_BASE_URL = 'https://itunes.apple.com/lookup'
-
-# API album entity return limit
-ALBUM_RESULT_LIMIT = 5
-
-# Temporary artwork file path
-TEMP_ARTWORK_DIR_PATH = os.path.join(".", ".temp") 
-TEMP_ARTWORK_FILE_NAME = "artwork.jpg"
-
-# Template option file paths
-TEMPLATE_OPTIONS = {
-    "Classic": os.path.join(".", "templates", "classic", "classic.json")
-}
-
-# Output folder directory path
-OUTPUT_FOLDER = os.path.join(".", "out")
-
-# Terminal color formatting ANSI escape codes
-# Reference: https://en.wikipedia.org/wiki/ANSI_escape_code
-ANSI_FORMATS = {
-    "FONT_BLACK": "\033[0;30m",
-    "FONT_RED": "\033[0;31m",
-    "FONT_GREEN": "\033[0;32m",
-    "FONT_BROWN": "\033[0;33m",
-    "FONT_BLUE": "\033[0;34m",
-    "FONT_PURPLE": "\033[0;35m",
-    "FONT_CYAN": "\033[0;36m",
-    "FONT_LIGHT_GRAY": "\033[0;37m",
-    "FONT_DARK_GRAY": "\033[1;30m",
-    "FONT_LIGHT_RED": "\033[1;31m",
-    "FONT_LIGHT_GREEN": "\033[1;32m",
-    "FONT_YELLOW": "\033[1;33m",
-    "FONT_LIGHT_BLUE": "\033[1;34m",
-    "FONT_LIGHT_PURPLE": "\033[1;35m",
-    "FONT_LIGHT_CYAN": "\033[1;36m",
-    "FONT_LIGHT_WHITE": "\033[1;37m",
-    "FONT_BOLD": "\033[1m",
-    "FONT_FAINT": "\033[2m",
-    "FONT_ITALIC": "\033[3m",
-    "FONT_UNDERLINE": "\033[4m",
-    "FONT_BLINK": "\033[5m",
-    "FONT_NEGATIVE": "\033[7m",
-    "FONT_CROSSED": "\033[9m",
-    "END": "\033[0m"
+    "Zimbabwe": "zw",
 }
