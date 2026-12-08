@@ -179,7 +179,7 @@ search ─► select album ─► tracks + artwork ─► color palette ─► l
 
 **Self-contained output.** The generated SVG embeds the artwork as a data URI and a *subset* of the font (only the glyphs actually used, created with fontTools). The file looks the same on any machine without installing fonts, while staying small. PNG export uses a headless Chromium-based browser because, unlike most SVG converters, browsers support embedded web fonts.
 
-**Testing.** The test suite runs without network access: API responses are mocked, and generated posters are parsed as XML to check escaping, embedded fonts, text fitting and layout. CI runs linting and tests on Python 3.10 – 3.13 across Linux, macOS and Windows.
+**Testing.** The test suite runs without network access: API responses are mocked, and generated posters are parsed as XML to check escaping, embedded fonts, text fitting and layout. CI runs linting and tests on Python 3.10 – 3.13 on Linux, plus Windows.
 
 ## Development
 ```bash
